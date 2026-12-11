@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+html, body { background: #ffffff; color: #2B2118; }
+body { -webkit-tap-highlight-color: transparent; }
+
+@layer components {
+  .btn { @apply inline-flex select-none items-center justify-center gap-2 rounded-2xl px-5 py-3 text-[15px] font-extrabold uppercase tracking-wide transition active:translate-y-[3px] disabled:pointer-events-none disabled:opacity-40; }
+  .btn-primary { @apply btn bg-brand text-white shadow-brand hover:bg-brand-light active:shadow-none; }
+  .btn-ghost { @apply btn border-2 border-line bg-white text-ink shadow-card hover:bg-brand-soft active:shadow-none; }
+  .btn-ok { @apply btn bg-ok text-white shadow-[0_4px_0_0_#1E7A39] active:shadow-none; }
+  .btn-bad { @apply btn bg-bad text-white shadow-[0_4px_0_0_#B42328] active:shadow-none; }
+  .card { @apply rounded-3xl border-2 border-line bg-white p-5; }
+  .input { @apply w-full rounded-2xl border-2 border-line bg-white px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-faint focus:border-brand; }
+  .label { @apply mb-1.5 block text-sm font-bold text-ink-soft; }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full border-2 border-line bg-white px-3 py-1 text-sm font-extrabold; }
+  .h1 { @apply text-2xl font-black tracking-tight text-ink; }
+  .h2 { @apply text-lg font-black text-ink; }
+  .muted { @apply text-ink-soft; }
+}
+
+/* Дүрмийн тайлбар (агуулгын HTML) */
+.tip { font-size: 15px; line-height: 1.6; }
+.tip p { margin: 0 0 .6rem; }
+.tip b { font-weight: 800; }
+.tip .tbl { overflow-x: auto; margin: .4rem 0 .8rem; }
+.tip table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.tip td, .tip th { border: 1px solid #EFE4DA; padding: 5px 8px; text-align: left; vertical-align: top; }
+.tip th { background: #FFF1E6; font-weight: 800; }
+.tip .der, .der-t { color: #2563EB; font-weight: 800; }
+.tip .das, .das-t { color: #16A34A; font-weight: 800; }
+.tip .die, .die-t { color: #DC2626; font-weight: 800; }
+.tip .pl { color: #D97706; font-weight: 800; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
