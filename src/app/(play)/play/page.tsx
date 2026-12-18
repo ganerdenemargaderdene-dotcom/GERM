@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { ALL_ITEMS, ITEM_BY_ID, LESSONS, LESSON_BY_ID, lessonLabel } from '@/content';
 import { genTimeOrNumber } from '@/content/numbers';
+import { PARTS_BY_LESSON, PART_BY_ID, PASS_PCT, TEST_SECONDS_PER_ITEM, partHref, testItems } from '@/content/parts';
 import type { Item } from '@/content/types';
 import { Player } from '@/components/Player';
 import { useProfile } from '@/components/ProfileProvider';
@@ -14,7 +15,15 @@ import { pickItems } from '@/lib/select';
 import { shuffle } from '@/lib/text';
 import type { ItemProgress } from '@/lib/types';
 
-type Session = { title: string; items: Item[]; lessonId?: string; exam?: { seconds: number }; tip?: string } | { empty: string };
+type Session = { title: string; items: Item[]; lessonId?: string; exam?: { seconds: number }; tip?: string; goal?: number; nextHref?: string } | { empty: string };
+
+/** Хэсгийн дараагийн алхмын хаяг */
+function nextHrefOf(partId: string): string {
+  const p = PART_BY_ID[partId];
+  const list = PARTS_BY_LESSON[p.lesson];
+  const n = list[list.findIndex((x) => x.id === partId) + 1];
+  return n ? partHref(n) : '/learn';
+}
 
 function PlayInner() {
   const params = useSearchParams();
@@ -26,6 +35,23 @@ function PlayInner() {
   const build = useCallback(async (): Promise<Session> => {
     const sb = getSupabase();
     const mode = params.get('mode');
+    const partId = params.get('part');
+    const testId = params.get('test');
+    if (partId) {
+      const p = PART_BY_ID[partId];
+      if (!p || !p.items.length) return { empty: 'Ийм хэсэг олдсонгүй.' };
+      const l = LESSON_BY_ID[p.lesson];
+      const { data, error } = await sb.from('item_progress').select('item_id,box,wrong,seen,updated_at').eq('user_id', profile.id).like('item_id', l.id + '-%');
+      if (error) throw error;
+      const prog = Object.fromEntries((data as ItemProgress[]).map((r) => [r.item_id, r]));
+      return { title: `${lessonLabel(l)} · ${p.title}`, items: pickItems(p.items, prog, p.items.length), lessonId: p.id, tip: l.tip, goal: PASS_PCT, nextHref: nextHrefOf(p.id) };
+    }
+    if (testId) {
+      const l = LESSON_BY_ID[testId];
+      if (!l) return { empty: 'Ийм бүлэг олдсонгүй.' };
+      const items = testItems(l.id, shuffle);
+      return { title: `${lessonLabel(l)} · Бүлгийн шалгалт`, items, lessonId: l.id + '.T', exam: { seconds: items.length * TEST_SECONDS_PER_ITEM }, goal: PASS_PCT, nextHref: nextHrefOf(l.id + '.T') };
+    }
     const lessonId = params.get('lesson');
     if (lessonId) {
       const l = LESSON_BY_ID[lessonId];
@@ -33,7 +59,8 @@ function PlayInner() {
       const { data, error } = await sb.from('item_progress').select('item_id,box,wrong,seen,updated_at').eq('user_id', profile.id).like('item_id', l.id + '-%');
       if (error) throw error;
       const prog = Object.fromEntries((data as ItemProgress[]).map((r) => [r.item_id, r]));
-      return { title: `${l.book} · ${lessonLabel(l)} · ${l.title}`, items: pickItems(l.items, prog, 12), lessonId: l.id, tip: l.tip };
+      // Бүлгийн холимог давтлага: хэсгийн явцад нөлөөлөхгүй (lessonId дамжуулахгүй)
+      return { title: `${l.book} · ${lessonLabel(l)} · давтлага`, items: pickItems(l.items, prog, 12), tip: l.tip };
     }
     if (mode === 'time') return { title: 'Цаг & тоо', items: Array.from({ length: 12 }, genTimeOrNumber) };
     if (mode === 'review') {

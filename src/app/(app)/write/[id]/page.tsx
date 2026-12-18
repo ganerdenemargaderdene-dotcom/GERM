@@ -6,7 +6,7 @@ import { REQ_LABEL, WRITING_BY_ID } from '@/content/writing';
 import { LESSON_BY_ID, lessonLabel } from '@/content';
 import { useProfile } from '@/components/ProfileProvider';
 import { Alert, Spinner } from '@/components/ui';
-import { checkWriting, type CheckResult } from '@/lib/writing-check';
+import { MIN_PASS_CHARS, checkWriting, type CheckResult } from '@/lib/writing-check';
 import { getSupabase } from '@/lib/supabase/client';
 import { mnError } from '@/lib/errors';
 import { speak } from '@/lib/text';
@@ -27,6 +27,7 @@ export default function WriteTask({ params }: { params: { id: string } }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const [passed, setPassed] = useState<boolean | null>(null);
   const [showModel, setShowModel] = useState(false);
   const [history, setHistory] = useState<History[]>([]);
   const ta = useRef<HTMLTextAreaElement>(null);
@@ -49,7 +50,7 @@ export default function WriteTask({ params }: { params: { id: string } }) {
   async function submit() {
     const t = text.trim();
     if (t.length < 20) { setErr('Хамгийн багадаа 20 тэмдэгт бичнэ үү.'); return; }
-    setBusy(true); setErr(null); setAi(null); setAiNote(null); setSaved(null);
+    setBusy(true); setErr(null); setAi(null); setAiNote(null); setSaved(null); setPassed(null);
     const local = checkWriting(t, task.req);
     setCheck(local);
     try {
@@ -58,6 +59,7 @@ export default function WriteTask({ params }: { params: { id: string } }) {
       if (!res.ok) throw new Error(j.error || 'Сервер алдаа өглөө.');
       if (j.ai) setAi(j.ai as AiFeedback);
       if (j.aiNote) setAiNote(j.aiNote);
+      setPassed(!!j.passed);
       if (j.profile) {
         const p = j.profile as Profile;
         setSaved(p.xp > profile.xp ? `Хадгалагдлаа · +${p.xp - profile.xp} XP` : 'Хадгалагдлаа');
@@ -79,6 +81,7 @@ export default function WriteTask({ params }: { params: { id: string } }) {
       <div className="card mt-4 bg-brand-soft/50">
         <p className="font-bold">{task.de}</p>
         <p className="mt-1 text-sm text-ink-soft">{task.mn}</p>
+        <p className="mt-2 text-xs font-bold text-brand">Бүлэг дуусгахад: доорх бүх шаардлага + {MIN_PASS_CHARS}+ тэмдэгт</p>
         <div className="mt-3 flex flex-wrap gap-1.5">{task.req.map((k) => { const r = check?.req.find((x) => x.key === k); return (
           <span key={k} className={'chip text-xs ' + (r ? (r.ok ? 'border-ok/40 bg-ok-soft text-ok' : 'border-bad/40 bg-bad-soft text-bad') : '')}>{r ? (r.ok ? '✓ ' : '✗ ') : ''}{REQ_LABEL[k]}</span>); })}</div>
       </div>
@@ -102,6 +105,13 @@ export default function WriteTask({ params }: { params: { id: string } }) {
         <button className="btn-ghost" onClick={() => setShowModel((s) => !s)}>{showModel ? 'Загвар нуух' : 'Загвар харах'}</button>
       </div>
       {saved && <div className="mt-3"><Alert kind="ok">{saved}</Alert></div>}
+      {passed === true && (
+        <div className="mt-3 rounded-2xl border-2 border-ok/40 bg-ok-soft p-4 font-bold text-ok">
+          Бүх шаардлага хангагдлаа — {lessonLabel(lesson)} бүлгийн бичих хэсэг дууслаа.
+          <Link href="/learn" className="btn-primary mt-3 w-full">Сурах руу буцах</Link>
+        </div>
+      )}
+      {passed === false && <div className="mt-3"><Alert>Бичвэр хадгалагдсан ч бүлэг дуусахгүй: бүх шаардлагыг хангаж, {MIN_PASS_CHARS}+ тэмдэгт бичих хэрэгтэй. Засаад дахин илгээгээрэй.</Alert></div>}
 
       {check && (
         <div className="card mt-6">

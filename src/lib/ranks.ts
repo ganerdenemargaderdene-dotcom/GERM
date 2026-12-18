@@ -1,6 +1,7 @@
 /**
  * Германы армийн (Bundeswehr) цолнуудаас сэдэвлэсэн цол. Цол бүр 3 одтой.
  * XP-ийн босго нь шат ахих тусам өсдөг.
+ * 2026-12 шинэчлэлт: босгыг өндөрсгөсөн (30·n^1.55 → 50·n^1.8). Өмнө авсан цол буурахгүй (profiles.rank_floor).
  */
 export type RankTier = 'mannschaft' | 'unteroffizier' | 'offizier' | 'stabsoffizier' | 'general';
 
@@ -29,7 +30,7 @@ export const TOTAL_STEPS = RANKS.length * STARS_PER_RANK; // 48
 /** step (0..47)-д хүрэх XP. step 0 = 0 XP. */
 export function xpForStep(step: number): number {
   if (step <= 0) return 0;
-  return Math.round(30 * Math.pow(step, 1.55));
+  return Math.round(50 * Math.pow(step, 1.8));
 }
 
 export type RankInfo = {
@@ -43,9 +44,11 @@ export type RankInfo = {
   progress: number; // 0..1 дараагийн од хүртэл
 };
 
-export function rankFor(xp: number): RankInfo {
+/** floor = шинэчлэлтээс өмнө авсан шат (цол буурахгүй) */
+export function rankFor(xp: number, floor = 0): RankInfo {
   let step = 0;
   while (step + 1 < TOTAL_STEPS && xp >= xpForStep(step + 1)) step++;
+  step = Math.min(TOTAL_STEPS - 1, Math.max(step, floor || 0));
   const rankIndex = Math.floor(step / STARS_PER_RANK);
   const stars = (step % STARS_PER_RANK) + 1;
   const stepStart = xpForStep(step);

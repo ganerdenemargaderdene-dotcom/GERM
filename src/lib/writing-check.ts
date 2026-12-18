@@ -2,6 +2,9 @@ import type { ReqKey } from '@/content/types';
 import { REQ_LABEL } from '@/content/writing';
 import { cap } from './text';
 
+/** Бүлэг дуусгахад тооцогдох бичвэрийн доод урт (SQL save_writing-тэй ижил) */
+export const MIN_PASS_CHARS = 100;
+
 export type CheckResult = {
   sentences: number;
   req: { key: ReqKey; ok: boolean; label: string }[];

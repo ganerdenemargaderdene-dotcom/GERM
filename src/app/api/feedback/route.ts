@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase/server';
 import { WRITING_BY_ID } from '@/content/writing';
-import { checkWriting } from '@/lib/writing-check';
+import { MIN_PASS_CHARS, checkWriting } from '@/lib/writing-check';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -91,5 +91,6 @@ export async function POST(req: Request) {
 
   const { data: profile, error } = await sb.rpc('save_writing', { p_task: task.id, p_body: text, p_feedback: { rules, ai }, p_ai: !!ai });
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ rules, ai, aiNote, profile });
+  const passed = rules.req.every((r) => r.ok) && text.length >= MIN_PASS_CHARS;
+  return NextResponse.json({ rules, ai, aiNote, profile, passed });
 }

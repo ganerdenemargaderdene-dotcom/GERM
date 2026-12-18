@@ -5,6 +5,7 @@ import { BookOpen, CalendarCheck, Flame, Globe2, PenLine, RotateCcw, Shield, Use
 import { useProfile } from './ProfileProvider';
 import { Logo, ProgressBar } from './ui';
 import { RankBadge } from './RankBadge';
+import { WhatsNew } from './WhatsNew';
 import { rankFor } from '@/lib/ranks';
 import { liveStreak, mnToday } from '@/lib/dates';
 
@@ -20,7 +21,7 @@ const NAV = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { profile } = useProfile();
   const path = usePathname();
-  const r = rankFor(profile.xp);
+  const r = rankFor(profile.xp, profile.rank_floor);
   const streak = liveStreak(profile.streak, profile.last_active);
   const todayXp = profile.today === mnToday() ? profile.today_xp : 0;
   const nav = profile.role === 'admin' ? [...NAV, { href: '/admin', label: 'Админ', icon: Shield, mobile: false }] : NAV;
@@ -63,6 +64,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="mx-auto max-w-3xl px-4 pb-28 pt-5 md:pb-12">{children}</main>
       </div>
 
+      <WhatsNew />
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-white md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="mx-auto grid max-w-lg grid-cols-5">
           {nav.filter((n) => n.mobile).map((n) => (

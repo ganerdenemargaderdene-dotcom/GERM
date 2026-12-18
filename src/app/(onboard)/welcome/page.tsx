@@ -7,6 +7,7 @@ import { RankBadge } from '@/components/RankBadge';
 import { Alert, Logo, Spinner } from '@/components/ui';
 import { getSupabase } from '@/lib/supabase/client';
 import { mnError } from '@/lib/errors';
+import { CURRENT_UPDATE } from '@/content/updates';
 
 const SLIDES = [
   { icon: BookOpen, title: 'Сургалтын зам', body: 'A1.1 (L1–12) ба A1.2 (L13–24) бүлгүүд замаар байрласан. Бүлэг дээр дарахад эхлээд дүрмийн товч тайлбар гарна, дараа нь 12 асуулттай хичээл эхэлнэ.' },
@@ -29,7 +30,7 @@ export default function Welcome() {
 
   async function done() {
     setBusy(true); setErr(null);
-    const { data, error } = await getSupabase().from('profiles').update({ onboarded: true, daily_goal: goal }).eq('id', profile.id).select('*').single();
+    const { data, error } = await getSupabase().from('profiles').update({ onboarded: true, daily_goal: goal, seen_update: CURRENT_UPDATE }).eq('id', profile.id).select('*').single();
     if (error) { setErr(mnError(error)); setBusy(false); return; }
     setProfile(data);
     router.replace('/learn');

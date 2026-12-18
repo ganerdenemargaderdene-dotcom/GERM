@@ -20,6 +20,10 @@ type Props = {
   lessonId?: string;
   exam?: { seconds: number };
   tip?: string;
+  /** Давах босго (%). Өгвөл төгсгөлд тэнцсэн / тэнцээгүйг харуулна */
+  goal?: number;
+  /** Дууссаны дараа "Дараагийн хэсэг" товч */
+  nextHref?: string;
   restart: () => void;
 };
 
@@ -55,7 +59,7 @@ export function questionText(it: Item): string {
   }
 }
 
-export function Player({ title, items, lessonId, exam, tip, restart }: Props) {
+export function Player({ title, items, lessonId, exam, tip, goal, nextHref, restart }: Props) {
   const { profile, setProfile } = useProfile();
   const startProfile = useRef<Profile>(profile);
   const [queue, setQueue] = useState<Item[]>(items);
@@ -88,6 +92,8 @@ export function Player({ title, items, lessonId, exam, tip, restart }: Props) {
   const [mFlash, setMFlash] = useState<number | null>(null);
   const lastInput = useRef<HTMLInputElement | null>(null);
 
+  const queueRef = useRef<Item[]>(items);
+  queueRef.current = queue;
   const cur = queue[0];
   const total = items.length;
 
@@ -203,20 +209,23 @@ export function Player({ title, items, lessonId, exam, tip, restart }: Props) {
     const results = Array.from(answers.current.values()).filter((a) => !a.item.id.startsWith('gen-')).map((a) => ({ id: a.item.id, ok: a.ok, first: true }));
     // Цагийн дасгал (gen-) явцад хадгалагдахгүй, зөвхөн XP-д тооцогдоно
     Array.from(answers.current.values()).filter((a) => a.item.id.startsWith('gen-')).forEach((a, k) => results.push({ id: 'gen-' + k, ok: a.ok, first: true }));
+    // Шалгалтын хугацаа дуусахад хариулаагүй асуулт буруу тооцогдоно
+    if (exam) queueRef.current.filter((it) => !answers.current.has(it.id)).forEach((it) => results.push({ id: it.id.startsWith('gen-') ? 'gen-x' + results.length : it.id, ok: false, first: true }));
     const { data, error } = await getSupabase().rpc('record_session', { p_lesson: lessonId ?? null, p_results: results });
     if (error) { setSaveErr(mnError(error)); setSaving(false); return; }
     saved.current = true;
     setProfile(data as Profile);
     setSaving(false);
-  }, [lessonId, setProfile]);
+  }, [lessonId, setProfile, exam]);
   useEffect(() => { if (finished) save(); }, [finished, save]);
 
   if (finished) {
     const ans = Array.from(answers.current.values());
     const okN = exam ? ans.filter((a) => a.ok).length : total - mistakes.length;
     const pct = Math.round((okN / Math.max(1, total)) * 100);
-    const before = rankFor(startProfile.current.xp);
-    const after = rankFor(profile.xp);
+    const before = rankFor(startProfile.current.xp, profile.rank_floor);
+    const after = rankFor(profile.xp, profile.rank_floor);
+    const passed = goal !== undefined ? pct >= goal : null;
     const gained = saved.current ? profile.xp - startProfile.current.xp : null;
     const mins = Math.max(1, Math.round((Date.now() - t0.current) / 60000));
     const rankUp = saved.current && after.step > before.step;
@@ -224,12 +233,14 @@ export function Player({ title, items, lessonId, exam, tip, restart }: Props) {
     if (exam) ans.forEach((a) => { const k = a.item.lesson; const v = byLesson.get(k) ?? [0, 0]; v[1]++; if (a.ok) v[0]++; byLesson.set(k, v); });
     return (
       <div className="mx-auto max-w-xl px-4 py-8">
-        <h1 className="text-3xl font-black">{exam ? (pct >= 90 ? 'Шалгалтад бэлэн!' : pct >= 70 ? 'Ойрхон байна!' : 'Давтлага хэрэгтэй') : mistakes.length === 0 ? 'Төгс! Нэг ч алдаагүй.' : 'Хичээл дууслаа!'}</h1>
+        <h1 className="text-3xl font-black">{passed !== null ? (passed ? 'Тэнцлээ!' : `${goal}% хэрэгтэй`) : exam ? (pct >= 90 ? 'Шалгалтад бэлэн!' : pct >= 70 ? 'Ойрхон байна!' : 'Давтлага хэрэгтэй') : mistakes.length === 0 ? 'Төгс! Нэг ч алдаагүй.' : 'Хичээл дууслаа!'}</h1>
         <div className="mt-6 grid grid-cols-3 gap-3 text-center">
           <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-3"><div className="text-2xl font-black">{gained === null ? '…' : '+' + gained}</div><div className="text-xs font-bold text-ink-soft">XP</div></div>
           <div className="rounded-2xl border-2 border-ok/40 bg-ok-soft p-3"><div className="text-2xl font-black">{pct}%</div><div className="text-xs font-bold text-ink-soft">{exam ? 'Оноо' : 'Эхний оролдлогоор'}</div></div>
           <div className="rounded-2xl border-2 border-line p-3"><div className="text-2xl font-black">{mins}′</div><div className="text-xs font-bold text-ink-soft">Хугацаа</div></div>
         </div>
+        {passed === false && <p className="mt-2 font-bold text-ink-soft">Энэ хэсгийг давахын тулд эхний оролдлогоор {goal}%-иас дээш авах хэрэгтэй. Алдаагаа хараад дахин оролдоорой.</p>}
+        {passed && nextHref && <p className="mt-2 font-bold text-ok">Дараагийн хэсэг нээгдлээ.</p>}
         {saving && <div className="mt-4 flex items-center gap-2 text-sm font-bold text-ink-soft"><Spinner /> Хадгалж байна…</div>}
         {saveErr && <div className="mt-4"><Alert>Хадгалж чадсангүй: {saveErr} <button className="underline" onClick={save}>Дахин оролдох</button></Alert></div>}
         {rankUp && (
@@ -263,7 +274,9 @@ export function Player({ title, items, lessonId, exam, tip, restart }: Props) {
           </div>
         )}
         <div className="mt-8 flex flex-wrap gap-3">
-          <button className="btn-primary" onClick={restart}>{mistakes.length ? 'Дахин хийх' : 'Шинэ асуултууд'}</button>
+          {passed && nextHref
+            ? <Link className="btn-primary" href={nextHref}>Дараагийн хэсэг</Link>
+            : <button className="btn-primary" onClick={restart}>{mistakes.length ? 'Дахин хийх' : 'Шинэ асуултууд'}</button>}
           {mistakes.length > 0 && <Link className="btn-ghost" href="/review">Алдаагаа давтах</Link>}
           <Link className="btn-ghost" href="/learn">Нүүр</Link>
         </div>

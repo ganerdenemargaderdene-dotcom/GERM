@@ -235,7 +235,7 @@ function Users() {
           <thead><tr className="text-left text-xs uppercase text-ink-faint"><th className="p-2">Хэрэглэгч</th><th className="p-2">Цол</th><th className="p-2">XP</th><th className="p-2">Streak</th><th className="p-2">Сүүлд</th><th className="p-2"></th></tr></thead>
           <tbody>
             {list.map((u) => {
-              const r = rankFor(u.xp);
+              const r = rankFor(u.xp, u.rank_floor);
               return (
                 <tr key={u.id} className={'border-t-2 border-line ' + (u.banned ? 'opacity-50' : '')}>
                   <td className="p-2"><div className="font-bold">{u.display_name} {u.role === 'admin' && <span className="chip ml-1 px-2 py-0 text-[10px] text-brand">admin</span>}</div><div className="text-xs text-ink-soft">{u.email}</div></td>

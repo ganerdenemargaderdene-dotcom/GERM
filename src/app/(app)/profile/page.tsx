@@ -10,11 +10,13 @@ import { mnError } from '@/lib/errors';
 import { RANKS, STARS_PER_RANK, rankFor, xpForStep } from '@/lib/ranks';
 import { liveStreak } from '@/lib/dates';
 import { useAsync } from '@/lib/useAsync';
+import { LESSONS } from '@/content';
+import { lessonState } from '@/content/parts';
 
 export default function ProfilePage() {
   const router = useRouter();
   const { profile, setProfile } = useProfile();
-  const r = rankFor(profile.xp);
+  const r = rankFor(profile.xp, profile.rank_floor);
   const [name, setName] = useState(profile.display_name);
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
@@ -24,11 +26,14 @@ export default function ProfilePage() {
   const stats = useAsync(async () => {
     const sb = getSupabase();
     const [lp, wr] = await Promise.all([
-      sb.from('lesson_progress').select('times,best_pct').eq('user_id', profile.id),
-      sb.from('writings').select('id', { count: 'exact', head: true }).eq('user_id', profile.id),
+      sb.from('lesson_progress').select('lesson_id,times,best_pct').eq('user_id', profile.id),
+      sb.from('writings').select('task_id,passed').eq('user_id', profile.id).limit(2000),
     ]);
-    const rows = (lp.data ?? []) as { times: number; best_pct: number }[];
-    return { sessions: rows.reduce((a, b) => a + b.times, 0), mastered: rows.filter((x) => x.best_pct >= 80).length, writings: wr.count ?? 0 };
+    const rows = (lp.data ?? []) as { lesson_id: string; times: number; best_pct: number }[];
+    const best = Object.fromEntries(rows.map((x) => [x.lesson_id, x.best_pct]));
+    const wrows = (wr.data ?? []) as { task_id: string; passed: boolean }[];
+    const written = new Set(wrows.filter((w) => w.passed).map((w) => w.task_id));
+    return { sessions: rows.reduce((a, b) => a + b.times, 0), mastered: LESSONS.filter((l) => lessonState(l.id, best, written).complete).length, writings: wrows.length };
   }, [profile.id]);
 
   async function saveName(e: React.FormEvent) {

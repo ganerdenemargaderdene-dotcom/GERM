@@ -12,6 +12,8 @@ export type Profile = {
   best_streak: number;
   last_active: string | null;
   daily_goal: number;
+  rank_floor: number;
+  seen_update: number;
   created_at: string;
 };
 

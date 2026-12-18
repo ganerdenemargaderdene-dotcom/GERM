@@ -14,7 +14,7 @@ function WriteList() {
   const { profile } = useProfile();
   const focus = useSearchParams().get('lesson');
   const q = useAsync(async () => {
-    const { data, error } = await getSupabase().from('writings').select('task_id').eq('user_id', profile.id).limit(1000);
+    const { data, error } = await getSupabase().from('writings').select('task_id').eq('user_id', profile.id).eq('passed', true).limit(1000);
     if (error) throw error;
     return new Set((data ?? []).map((r: { task_id: string }) => r.task_id));
   }, [profile.id]);
@@ -22,7 +22,7 @@ function WriteList() {
   return (
     <div>
       <h1 className="h1">Бичих даалгавар</h1>
-      <p className="mt-1 text-ink-soft">Бүлэг бүрт нэг даалгавар. Бичээд шалгуулбал алдааг чинь олж, засаж, зөвлөгөө өгнө. Даалгавар бүрийн эхний хадгалалт +20 XP.</p>
+      <p className="mt-1 text-ink-soft">Бүлэг бүрт нэг даалгавар. Бүх шаардлагыг хангасан бичвэр хадгалбал бүлэг дуусна (+40 XP). Бичих даалгаваргүйгээр бүлэг дуусахгүй.</p>
       {q.loading && <div className="mt-6 flex justify-center"><Spinner className="text-brand" /></div>}
       <div className="mt-5 grid gap-2">
         {list.map((w) => {
